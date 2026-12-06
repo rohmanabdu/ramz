@@ -1,6 +1,6 @@
 name: Update
 
-on:
+ozn:
   schedule:
     # Jalan otomatis tiap 6 jam
     - cron: '0 */6 * * *'
