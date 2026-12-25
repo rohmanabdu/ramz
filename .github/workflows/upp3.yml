@@ -1,4 +1,4 @@
-name: Fetch IPTV Playlists
+name: Fetch IPTV Pl
 
 on:
   schedule:
