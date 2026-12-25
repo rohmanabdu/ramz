@@ -1,4 +1,4 @@
-name: Fetch IPTV Pl
+name: Fetch IPTV Playlists
 
 on:
   schedule:
@@ -24,12 +24,12 @@ jobs:
 
           if [ -n "${PLAYLISTS_JSON:-}" ]; then
             mapfile -t ENTRIES < <(
-              echo "$PLAYLISTS_JSON" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
+              PLAYLISTS_JSON="$PLAYLISTS_JSON" python3 - <<'PY'
+import json, os
+data = json.loads(os.environ["PLAYLISTS_JSON"])
 for item in data:
-    print(f"{item[\"name\"]}\t{item[\"url\"]}")
-'
+    print(f"{item['name']}\t{item['url']}")
+PY
             )
           else
             ENTRIES=(
