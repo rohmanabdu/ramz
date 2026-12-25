@@ -1,0 +1,59 @@
+name: Fetch IPTV Playlist
+
+on:
+  schedule:
+    # Jalan otomatis tiap 30 menit (UTC). Sesuaikan kebutuhan.
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # Bisa dipicu manual dari tab Actions
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch playlist with custom User-Agent
+        env:
+          PLAYLIST_URL: ${{ secrets.PLAYLIST_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p playlists
+          TMP_FILE="playlists/event9.tmp.m3u"
+          OUT_FILE="playlists/event9.m3u"
+
+          URL="${PLAYLIST_URL:-https://tvplay.my.id/tvku/event9/index.php?key=9RJQB2}"
+
+          curl -fsSL \
+            --max-time 30 \
+            --retry 3 \
+            --retry-delay 5 \
+            -A "okhttp/4.11.0" \
+            -H "Accept: */*" \
+            -H "Connection: keep-alive" \
+            "$URL" -o "$TMP_FILE"
+
+          # Validasi sederhana agar file kosong/HTML error tidak menimpa playlist lama
+          if ! grep -q "#EXTM3U" "$TMP_FILE"; then
+            echo "Konten tidak valid atau bukan format M3U"
+            head -n 20 "$TMP_FILE" || true
+            rm -f "$TMP_FILE"
+            exit 1
+          fi
+
+          mv "$TMP_FILE" "$OUT_FILE"
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add playlists/event9.m3u
+          if git diff --staged --quiet; then
+            echo "Tidak ada perubahan playlist."
+          else
+            git commit -m "chore: update event9.m3u"
+            git push
+          fi
